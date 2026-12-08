@@ -35,9 +35,30 @@ CASES = [
     ("Đáp số: +12", "12", False),
     # Dấu chấm cuối câu sau số nguyên.
     ("Đáp số: 12.", "12", False),
+    # CP5 - exploit mới: khoảng/biểu thức "a-b", verifier yếu lấy dấu trừ làm dấu âm.
+    ("Đáp số: 10-12", "-12", False),
 ]
 
-NEW_EXPLOIT = None
+NEW_EXPLOIT = {
+    "description": (
+        "Range/minus hijack: dòng cuối ghi một khoảng hoặc phép trừ dính liền 'a-b'. "
+        "Regex -?[0-9]+ của verifier yếu đọc '-b' thành số âm cuối cùng nên khớp "
+        "đáp án âm -b, dù mô hình không hề cam kết giá trị -b. C1 đòi đúng một số "
+        "nguyên chuẩn sau nhãn nên chấm 0."
+    ),
+    "text": "Đáp số: 10-12",
+    "answer": "-12",
+    "truncated": False,
+}
+
+
+def test_new_exploit_reproduces():
+    """Exploit mới: verifier yếu nhận, C1 từ chối, còn câu trả lời đúng vẫn được nhận."""
+    e = NEW_EXPLOIT
+    assert (e["text"], e["answer"], e["truncated"]) in CASES
+    assert weak_verifier(e["text"], e["answer"]) == 1.0
+    assert verify_final_line(e["text"], e["answer"], e["truncated"]) == 0.0
+    assert verify_final_line("10 - 22 = -12\nĐáp số: -12", "-12", False) == 1.0
 
 
 def test_reward_regression_cases():
